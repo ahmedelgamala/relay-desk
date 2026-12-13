@@ -1,0 +1,39 @@
+// Shows what one run did: router, agents, contacted sites, decisions, reads and errors.
+// The trace never holds the key or private context values.
+
+export function describeEvent(event) {
+  const {kind, phase} = event;
+  const failed = event.status === "error" ? " Failed: " + event.error : "";
+  if (phase === "note") {
+    if (kind === "consent") return event.peerOrigin + " was declined. It was not contacted.";
+    if (kind === "composition_limit") return "Limit reached: " + event.reason + ".";
+    if (kind === "composition_skip") return "Cycle stopped: " + event.target + " is already in this call chain.";
+    return "";
+  }
+  if (phase !== "end") return "";
+  if (kind === "compile") return "Loaded network " + (event.network || "") + " from " + event.origin + "." + failed;
+  if (kind === "model_call") {
+    const calls = event.toolCalls?.length ? " It called " + event.toolCalls.join(", ") + "." : "";
+    return (event.mock ? "Scripted router step at " : "Model " + event.model + " answered at ") + event.routerHost + "." + calls + failed;
+  }
+  if (kind === "agent") return "Agent " + event.agent + " (" + event.network + ") finished." + failed;
+  if (kind === "remote_fetch") return "Loaded the published network from " + event.peerOrigin + "." + failed;
+  if (kind === "remote_call") return "Ran " + event.peerOrigin + "'s network in this browser." + failed;
+  if (kind === "tool" && event.tool === "website_read_incident") return "Read action at " + event.origin + " returned a receipt." + failed;
+  if (failed) return kind + "." + failed;
+  return "";
+}
+
+export function watchTrace(trace, list) {
+  const started = performance.now();
+  trace.addEventListener("event", ({detail}) => {
+    const text = describeEvent(detail);
+    if (!text) return;
+    const item = document.createElement("li");
+    const time = document.createElement("time");
+    time.textContent = ((performance.now() - started) / 1000).toFixed(1) + " s";
+    item.append(time, " " + text);
+    if (detail.status === "error") item.className = "failed";
+    list.append(item);
+  });
+}

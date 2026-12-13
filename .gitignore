@@ -1,0 +1,8 @@
+dist/
+release/
+*.log
+.claude/
+cloudflare/
+cloudflare-build/
+node_modules/
+publish/
