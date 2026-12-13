@@ -1,13 +1,29 @@
 import {Engine} from "./runtime/engine.js";
 import {incidents} from "./incidents.js";
 import {evidenceFields, handoffText, providers, reviewItems, sourcesFor, watchRun} from "./evidence.js";
-import {watchTrace} from "./run-log.js";
+import {withFreeModels} from "./free-models.js";
+import {addLine, watchTrace} from "./run-log.js";
 import {currentSetup, modelLabel, finishSignIn, mountSettings} from "./settings.js";
 
 const get = id => document.getElementById(id);
 const [runButton, status, output, consent, picker, mode, inference, title, log] =
   ["run", "status", "output", "consent", "incident", "mode", "inference", "report-title", "log"].map(get);
 const site = new URL("./", import.meta.url).href.replace(/\/$/, "");
+const COLLECTING = "The agents are collecting evidence…";
+// The free model that wrote the latest reply, when the visitor runs on OpenRouter's free models.
+let freeModel = "";
+globalThis.fetch = withFreeModels(globalThis.fetch.bind(globalThis), {
+  answered: model => {
+    freeModel = model;
+    status.textContent = COLLECTING;
+  },
+  report: ({model, reason, next, wait}) => {
+    const text = wait ? "The free models are at their limit. Trying again in " + wait + " seconds."
+      : model + " could not answer (" + reason + ")." + (next ? " Trying " + next + "." : "");
+    addLine(log, text, "failed");
+    status.textContent = text;
+  }
+});
 const OFFLINE = "Offline demo: scripted routing, no AI model";
 
 function node(tag, text, parent) {
@@ -131,10 +147,11 @@ async function buildHandoff() {
     : {originUrl: site, byokKey: setup.key, routerOverride: setup.router, modelOverride: setup.model});
   watchTrace(engine.trace, log);
   const run = watchRun(engine, ask);
+  freeModel = "";
   let answer = "", failure = "";
   try {
     await engine.loadTop();
-    status.textContent = "The agents are collecting evidence…";
+    status.textContent = COLLECTING;
     answer = await engine.run("Prepare the handoff for " + incident + ".");
   } catch (error) {
     console.error(error);
@@ -142,7 +159,7 @@ async function buildHandoff() {
   }
   // Evidence already read stays useful when a later model step fails.
   if (!failure || run.receipts.size) {
-    const label = offline ? OFFLINE : modelLabel(setup, manifest, networkModel);
+    const label = offline ? OFFLINE : modelLabel({...setup, model: freeModel || setup.model}, manifest, networkModel);
     const sources = sourcesFor(run, incident);
     render({incident, title: incidents[incident], sources, inference: label, summary: offline ? "" : answer.trim()});
     status.textContent = sources.filter(source => source.evidence).length + " of " + providers.length + " source records read.";

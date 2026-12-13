@@ -14,7 +14,7 @@ export function describeEvent(event) {
   if (kind === "compile") return "Loaded network " + (event.network || "") + " from " + event.origin + "." + failed;
   if (kind === "model_call") {
     const calls = event.toolCalls?.length ? " It called " + event.toolCalls.join(", ") + "." : "";
-    return (event.mock ? "Scripted router step at " : "Model " + event.model + " answered at ") + event.routerHost + "." + calls + failed;
+    return (event.mock ? "Scripted router step at " : "Model " + (event.respModel || event.model) + " answered at ") + event.routerHost + "." + calls + failed;
   }
   if (kind === "agent") return "Agent " + event.agent + " (" + event.network + ") finished." + failed;
   if (kind === "remote_fetch") return "Loaded the published network from " + event.peerOrigin + "." + failed;
@@ -24,16 +24,21 @@ export function describeEvent(event) {
   return "";
 }
 
+let started = 0;
+
+export function addLine(list, text, className = "") {
+  const item = document.createElement("li");
+  const time = document.createElement("time");
+  time.textContent = ((performance.now() - started) / 1000).toFixed(1) + " s";
+  item.append(time, " " + text);
+  item.className = className;
+  list.append(item);
+}
+
 export function watchTrace(trace, list) {
-  const started = performance.now();
+  started = performance.now();
   trace.addEventListener("event", ({detail}) => {
     const text = describeEvent(detail);
-    if (!text) return;
-    const item = document.createElement("li");
-    const time = document.createElement("time");
-    time.textContent = ((performance.now() - started) / 1000).toFixed(1) + " s";
-    item.append(time, " " + text);
-    if (detail.status === "error") item.className = "failed";
-    list.append(item);
+    if (text) addLine(list, text, detail.status === "error" ? "failed" : "");
   });
 }

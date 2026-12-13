@@ -8,7 +8,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && node serve.mjs",
-    "test": "node --test tests/relay-desk.test.mjs",
+    "test": "node --test tests/relay-desk.test.mjs tests/free-models.test.mjs",
     "release": "node build.mjs --release"
   }
 }

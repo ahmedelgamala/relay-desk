@@ -18,7 +18,7 @@ Live: https://relay-desk.sayfcloud.com/
 
 ## Inference
 
-- **AI model (your key):** the published default, hosted Otari with `alibaba/qwen3.8-flash`. Sign in with Otari or OpenRouter, or paste a key for any OpenAI-compatible provider. The key stays in the browser and goes only to that provider.
+- **AI model (your key):** the published default, hosted Otari with `alibaba/qwen3.8-flash`. Sign in with Otari or OpenRouter, or paste a key for any OpenAI-compatible provider. The key stays in the browser and goes only to that provider. On a free OpenRouter model, a busy or failing model is replaced by another free one (`src/handoff/free-models.js`), so a run can finish without paid credit.
 - **Offline demo (no key):** the same network on a scripted router, published separately as `offline-demo/agent-manifest.json` and marked `mock: true`. It uses no AI model. Consent, agents and vendor reads still run.
 
 ## Run, test and release

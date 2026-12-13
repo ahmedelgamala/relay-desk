@@ -18,6 +18,7 @@ const bridges = new Map([
   [LOCAL.harbor, (await load("harbor/bridge/bridge-actions.js")).registerActions]
 ]);
 export const PROVIDER = "https://api.otari.ai";
+export const OPENROUTER = "https://openrouter.ai";
 export const KEY = "otk_test_only_key";
 
 export const world = {};
@@ -32,6 +33,7 @@ globalThis.fetch = async (input, options = {}) => {
   world.requests.push({origin: url.origin, url: url.href, headers, body: options.body || ""});
   if (url.origin === world.down) return new Response("Service unavailable", {status: 503});
   if (url.origin === PROVIDER) return new Response(sse(world.model(JSON.parse(options.body))), {headers: {"Content-Type": "text/event-stream"}});
+  if (url.origin === OPENROUTER) return options.body ? world.openrouter(JSON.parse(options.body)) : new Response("", {status: 404});
   if (url.pathname === "/local-inference/chat/completions") return new Response(relayCompletion(options.body));
   const id = Object.keys(LOCAL).find(name => LOCAL[name] === url.origin);
   assert(id, "unexpected request to " + url.href);
@@ -40,7 +42,7 @@ globalThis.fetch = async (input, options = {}) => {
   try { return new Response(await readFile(join(dist, id, url.pathname))); } catch { return new Response("", {status: 404}); }
 };
 
-const sse = delta => "data: " + JSON.stringify({model: "scripted-test", choices: [{index: 0, delta,
+export const sse = delta => "data: " + JSON.stringify({model: "scripted-test", choices: [{index: 0, delta,
   finish_reason: delta.tool_calls ? "tool_calls" : "stop"}]}) + "\n\ndata: [DONE]\n\n";
 
 const listeners = new Set();
@@ -107,3 +109,4 @@ export async function handoff(incident, {offline = false, skip = [], key = KEY, 
 
 export const contacted = origin => world.requests.some(request => request.origin === origin) || world.frames.includes(origin);
 export const modelCalls = () => world.requests.filter(request => request.origin === PROVIDER);
+export const LOCAL_ORIGINS = LOCAL;
