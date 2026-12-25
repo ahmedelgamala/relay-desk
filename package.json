@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "engines": {"node": ">=22"},
+  "engines": {"node": ">=22.15"},
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && node serve.mjs",

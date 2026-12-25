@@ -45,6 +45,7 @@ export async function build(origins = LOCAL, out = join(ROOT, "dist"), {quiet = 
       await cp(join(ROOT, "src/partner"), site, {recursive: true});
       await cp(join(site, "network.hocon"), join(site, id + ".hocon"));
       await rm(join(site, "network.hocon"));
+      await cp(join(KIT, "templates/assistant.css"), join(site, "assistant.css"));
     }
     await cp(join(ROOT, "src", id), site, {recursive: true});
     await fill(site, {HANDOFF: origins.handoff, NORTHLINE: origins.northline, HARBOR: origins.harbor, ID: id, BRAND: BRANDS[id]});

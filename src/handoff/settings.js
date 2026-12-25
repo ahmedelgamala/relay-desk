@@ -32,17 +32,20 @@ export function mountSettings(dialog, manifest, networkModel, onChange) {
     const entry = providers.find(({name}) => name === provider.value);
     router.value = entry?.router || "";
     model.value = entry?.model || "";
-    key.value = ""; // a key belongs to one provider
+    // A key belongs to one provider. Keep a typed key only when it is this provider's own.
+    if (!entry || providerForApiKey(key.value)?.name !== entry.name) key.value = "";
   });
   key.addEventListener("input", () => {
     const entry = providerForApiKey(key.value);
     if (entry && entry.router !== router.value) use(entry);
   });
-  const connectors = [["connect-otari", OtariConnect], ["connect-openrouter", OpenRouterConnect]];
+  const connectors = [["connect-otari", OtariConnect], ["connect-otari-eu", OtariConnect], ["connect-openrouter", OpenRouterConnect]];
   for (const [id, connector] of connectors) {
     field(id).hidden = !connector.isAvailable();
   }
-  field("connect-otari").addEventListener("click", () => OtariConnect.connect(report));
+  // An Otari account belongs to one region, and each region has its own sign-in.
+  field("connect-otari").addEventListener("click", () => OtariConnect.connect(report, "us"));
+  field("connect-otari-eu").addEventListener("click", () => OtariConnect.connect(report, "eu"));
   field("connect-openrouter").addEventListener("click", () => OpenRouterConnect.connect(OpenRouterConnect.keyLabel(manifest.brand), report));
 
   field("settings-form").addEventListener("submit", event => {

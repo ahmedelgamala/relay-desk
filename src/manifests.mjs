@@ -30,13 +30,19 @@ function manifest({id, brand, description, queries, llm_router = router, hocon =
   };
 }
 
+// Relay Desk's own read action. "effects" states that it only reads. The bridge page is
+// what a calling site loads first. Relay Desk shares no action through it.
+const handoffActions = folder => ({version: 1, module: folder + "site-actions.js", bridge: folder + "bridge/action-bridge.html",
+  agentTools: ["get_incident"], effects: {read: ["get_incident"]}});
+
 const handoff = origins => ({
   id: "handoff",
   brand: "Relay Desk",
   description: "Compile a cited, read-only incident handoff across vendor status networks.",
-  queries: ["Prepare the handoff for PAY-203.", "Prepare the handoff for FUL-417."],
+  queries: ["Prepare the handoff for PAY-203.", "Prepare the handoff for FUL-417.", "Prepare the handoff for LOG-552."],
   peers: [origins.northline, origins.harbor],
-  note: "Only the listed vendors, and only after the visitor approves each read."
+  note: "Only the listed vendors, and only after the visitor approves each read.",
+  actions: handoffActions("./")
 });
 
 export const handoffManifest = origins => manifest(handoff(origins));
@@ -45,13 +51,14 @@ export const handoffManifest = origins => manifest(handoff(origins));
 export const offlineManifest = origins => {
   const local = origins.handoff + "/local-inference";
   return manifest({...handoff(origins), brand: "Relay Desk (offline demo, no AI model)",
-    hocon: "../handoff.network.json", llm_router: {base_url: local, mock: true, byok_router: OTARI}});
+    hocon: "../handoff.network.json", actions: handoffActions("../"), llm_router: {base_url: local, mock: true, byok_router: OTARI}});
 };
 
 export const partnerManifest = (id, brand) => manifest({
   id, brand,
   description: `Read the public synthetic incident record from ${brand}.`,
-  queries: ["Read the incident record for PAY-203.", "Read the incident record for FUL-417."],
+  queries: ["Read the incident record for PAY-203.", "Read the incident record for FUL-417.", "Read the incident record for LOG-552."],
   note: "This network calls no other site.",
-  actions: {version: 1, module: "./site-actions.js", bridge: "./bridge/action-bridge.html", agentTools: ["read_incident"]}
+  actions: {version: 1, module: "./site-actions.js", bridge: "./bridge/action-bridge.html", agentTools: ["read_incident"],
+    effects: {read: ["read_incident"]}}
 });

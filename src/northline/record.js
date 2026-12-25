@@ -33,5 +33,21 @@ export const records = Object.freeze({
       {at: "2026-12-11 09:31 UTC", text: "Fix applied. A faulty egress node was removed from rotation. Timed-out webhooks are being retried."},
       {at: "2026-12-11 09:46 UTC", text: "Resolved. Delivery success rate has stayed within baseline since 09:38 UTC."}
     ]
+  }),
+  "LOG-552": Object.freeze({
+    name: "Northline Edge",
+    key: "LOG-552",
+    record: "NE-8502",
+    source: source + "NE-8502",
+    status: "Mitigated",
+    start: "2026-12-18 07:41 UTC",
+    impact: "Elevated HTTP 503 responses on sign-in routes served from eu-west",
+    updated: "2026-12-18 08:06 UTC",
+    verification: "08:01–08:06 UTC, edge probes to sign-in routes within baseline",
+    updates: [
+      {at: "2026-12-18 07:46 UTC", text: "Investigating. 503 rate on eu-west sign-in routes is above the alert threshold."},
+      {at: "2026-12-18 07:58 UTC", text: "Identified. A rate limiter in eu-west is rejecting valid sign-in requests. The previous limiter configuration is being restored."},
+      {at: "2026-12-18 08:06 UTC", text: "Mitigated. Edge probes are within baseline. We do not monitor session token refresh behind the origin."}
+    ]
   })
 });

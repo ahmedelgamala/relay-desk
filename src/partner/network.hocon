@@ -4,7 +4,8 @@
         "description": "Read the public synthetic incident record from @@BRAND@@.",
         "sample_queries": [
             "Read the incident record for PAY-203.",
-            "Read the incident record for FUL-417."
+            "Read the incident record for FUL-417.",
+            "Read the incident record for LOG-552."
         ]
     },
     # Used only when a site runs this network itself. A caller's own model takes precedence.

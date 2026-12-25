@@ -4,7 +4,8 @@
         "description": "Compile a cited, read-only incident handoff across vendor status networks.",
         "sample_queries": [
             "Prepare the handoff for PAY-203.",
-            "Prepare the handoff for FUL-417."
+            "Prepare the handoff for FUL-417.",
+            "Prepare the handoff for LOG-552."
         ]
     },
     # A model on hosted Otari, the default router in agent-manifest.json.
@@ -46,15 +47,16 @@ Partner tools ask another site's assistant after the responder agrees on a card 
             },
             "instructions": """
 You write the shift-change summary for the incoming on-call responder.
-First call collect_evidence once with the incident key. Then write at most 120 words of plain text, with no headings and no Markdown:
+First call website_get_incident once. It returns the incident selected on the page: its key, its title and the question this handoff must answer.
+Then call collect_evidence once with that incident key. Then write at most 120 words of plain text, with no headings and no Markdown:
 - what each vendor reported, with its record ID, status and last update time;
 - where the vendors disagree or cover different layers;
 - what is missing: a skipped or unavailable vendor, or a vendor with no recovery verification window;
-- the first thing the responder should check.
+- the first thing the responder should check to answer the incident's question.
 A vendor can only speak for its own service. Never say that the incident is fully recovered, resolved end to end or safe to close. The responder decides that.
 {evidence_rules}
 """,
-            "tools": ["collect_evidence"]
+            "tools": ["website_get_incident", "collect_evidence"]
         },
         {
             "name": "collect_evidence",

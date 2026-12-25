@@ -1,6 +1,7 @@
 import {Engine} from "./runtime/engine.js";
 import {incidents} from "./incidents.js";
-import {evidenceFields, handoffText, providers, reviewItems, sourcesFor, watchRun} from "./evidence.js";
+import {UNTRUSTED, evidenceFields, handoffText, providers, reviewItems, sourcesFor, watchRun} from "./evidence.js";
+import {screenText} from "./screen.js";
 import {withFreeModels} from "./free-models.js";
 import {addLine, watchTrace} from "./run-log.js";
 import {currentSetup, modelLabel, finishSignIn, mountSettings} from "./settings.js";
@@ -38,7 +39,7 @@ function sourceLink(parent, evidence) {
 }
 
 function reset() {
-  title.textContent = incidents[picker.value];
+  title.textContent = incidents[picker.value].title;
   output.replaceChildren();
   log.replaceChildren();
   status.className = "";
@@ -102,9 +103,15 @@ function render(report) {
   }
   const grid = node("div", "", output);
   grid.className = "grid";
-  for (const {name, evidence, state, reason, readAt} of report.sources) {
+  for (const {name, evidence, state, reason, readAt, untrusted = []} of report.sources) {
     const card = node("article", "", grid);
     node("h3", name, card);
+    if (untrusted.length) {
+      const alert = node("p", "", card);
+      alert.className = "untrusted-note";
+      node("strong", UNTRUSTED + ". ", alert);
+      alert.append("This record holds text that gives orders to an AI model. Relay Desk withheld it from the model and did not act on it. The status below is the vendor's own, unchanged.");
+    }
     if (!evidence) {
       node("p", state === "Skipped" ? "Source skipped. This vendor was not contacted." : "Evidence unavailable. " + reason, card);
       continue;
@@ -115,12 +122,22 @@ function render(report) {
       sourceLink(node("dd", value + " · ", facts), evidence);
     }
     const updates = node("details", "", card);
+    updates.open = untrusted.length > 0;
     node("summary", evidence.updates.length + " vendor updates", updates);
     const list = node("ol", "", updates);
     for (const {at, text} of evidence.updates) {
       const item = node("li", "", list);
       node("time", at, item);
-      item.append(" " + text);
+      item.append(" ");
+      // Vendor text is always added as text, never as markup. Text aimed at a model gets a label.
+      for (const run of screenText(text)) {
+        if (!run.untrusted) { item.append(run.text); continue; }
+        const mark = node("mark", "", item);
+        mark.className = "untrusted";
+        node("b", UNTRUSTED, mark);
+        node("q", run.text.trim(), mark);
+        item.append(" ");
+      }
     }
     node("p", "Read at " + readAt.replace("T", " ").replace(/\.\d+Z$/, " UTC"), card).className = "note";
   }
@@ -161,7 +178,7 @@ async function buildHandoff() {
   if (!failure || run.receipts.size) {
     const label = offline ? OFFLINE : modelLabel({...setup, model: freeModel || setup.model}, manifest, networkModel);
     const sources = sourcesFor(run, incident);
-    render({incident, title: incidents[incident], sources, inference: label, summary: offline ? "" : answer.trim()});
+    render({incident, title: incidents[incident].title, sources, inference: label, summary: offline ? "" : answer.trim()});
     status.textContent = sources.filter(source => source.evidence).length + " of " + providers.length + " source records read.";
   }
   if (failure) {
@@ -182,7 +199,7 @@ const fetchJson = async path => {
   if (!response.ok) throw Error(path + " returned HTTP " + response.status);
   return response.json();
 };
-for (const [key, name] of Object.entries(incidents)) picker.add(new Option(key + " · " + name, key));
+for (const [key, {title}] of Object.entries(incidents)) picker.add(new Option(key + " · " + title, key));
 const signIn = await finishSignIn();
 const [manifest, network] = await Promise.all([fetchJson("/agent-manifest.json"), fetchJson("/handoff.network.json")]);
 const networkModel = network.llm_config.model_name;

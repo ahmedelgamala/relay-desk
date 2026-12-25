@@ -10,8 +10,8 @@ export function relayCompletion(body) {
   const toolNames = tools.map(tool => tool.function.name);
   const results = messages.filter(message => message.role === "tool");
   const call = name => ({tool_calls: [{index: 0, id: "read-" + name, type: "function",
-    function: {name, arguments: JSON.stringify(name === "website_read_incident"
-      ? {key} : {request: "Read the public synthetic incident record " + key + "."})}}]});
+    function: {name, arguments: JSON.stringify(name === "website_read_incident" ? {key}
+      : name === "website_get_incident" ? {} : {request: "Read the public synthetic incident record " + key + "."})}}]});
   const decode = content => {
     try { return JSON.parse(content); } catch { return null; }
   };
@@ -21,8 +21,10 @@ export function relayCompletion(body) {
     delta = results.length ? {content: JSON.stringify(receipt?.status === "succeeded" ? receipt.result : null)}
       : call("website_read_incident");
   } else if (toolNames.includes("collect_evidence")) {
-    delta = results.length ? {content: decode(results.at(-1).content)?.text ?? JSON.stringify({sources: []})}
-      : call("collect_evidence");
+    // The front agent: read the page's incident, collect the evidence, then pass it on.
+    const next = ["website_get_incident", "collect_evidence"].find(name =>
+      toolNames.includes(name) && !results.some(result => result.name === name));
+    delta = next ? call(next) : {content: decode(results.at(-1).content)?.text ?? JSON.stringify({sources: []})};
   } else {
     const next = ["northline", "harbor"].find(name =>
       toolNames.includes(name) && !results.some(result => result.name === name));
